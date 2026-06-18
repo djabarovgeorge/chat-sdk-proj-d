@@ -1,0 +1,32 @@
+{
+  "name": "chat-sdk-proj-d",
+  "version": "1.0.0",
+  "description": "Chat SDK + AI SDK agent demo",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "demo": "tsx src/demo.ts",
+    "slack": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@ai-sdk/anthropic": "^3.0.85",
+    "@chat-adapter/slack": "^4.31.0",
+    "@chat-adapter/state-memory": "^4.31.0",
+    "ai": "^6.0.208",
+    "chat": "^4.31.0",
+    "dotenv": "^17.4.2",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@chat-adapter/tests": "^4.31.0",
+    "@types/node": "^25.9.3",
+    "tsx": "^4.22.4",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.9"
+  }
+}
