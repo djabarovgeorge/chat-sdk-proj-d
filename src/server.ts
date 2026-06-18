@@ -11,10 +11,21 @@ async function readBody(req: IncomingMessage): Promise<Buffer> {
 }
 
 const port = Number(process.env.PORT ?? 3000);
-const { chat } = await createSlackBot();
+const { chat, novu } = await createSlackBot();
+
+async function sendResponse(
+  res: import("node:http").ServerResponse,
+  response: Response,
+) {
+  res.writeHead(
+    response.status,
+    Object.fromEntries(response.headers.entries()),
+  );
+  res.end(Buffer.from(await response.arrayBuffer()));
+}
 
 const server = createServer(async (req, res) => {
-  if (req.method !== "POST" || req.url !== "/api/webhooks/slack") {
+  if (req.method !== "POST" || !req.url) {
     res.writeHead(404).end("Not found");
     return;
   }
@@ -27,23 +38,44 @@ const server = createServer(async (req, res) => {
   });
 
   const backgroundTasks: Promise<unknown>[] = [];
-  const response = await chat.webhooks.slack(request, {
-    waitUntil: (task) => {
-      backgroundTasks.push(task);
-    },
-  });
+  const waitUntil = (task: Promise<unknown>) => {
+    backgroundTasks.push(task);
+  };
 
-  await Promise.all(backgroundTasks);
+  if (req.url === "/api/webhooks/novu") {
+    if (!novu) {
+      res.writeHead(503).end("Novu not configured");
+      return;
+    }
 
-  res.writeHead(
-    response.status,
-    Object.fromEntries(response.headers.entries()),
-  );
-  res.end(Buffer.from(await response.arrayBuffer()));
+    const response = await novu.handleWebhook(request, { waitUntil });
+    await Promise.all(backgroundTasks);
+    await sendResponse(res, response);
+    return;
+  }
+
+  if (req.url === "/api/webhooks/slack") {
+    if (!chat.webhooks.slack) {
+      res.writeHead(503).end("Slack not configured");
+      return;
+    }
+
+    const response = await chat.webhooks.slack(request, { waitUntil });
+    await Promise.all(backgroundTasks);
+    await sendResponse(res, response);
+    return;
+  }
+
+  res.writeHead(404).end("Not found");
 });
 
 server.listen(port, () => {
-  console.log(`Slack webhook listening on http://localhost:${port}/api/webhooks/slack`);
-  console.log("Expose with: npx ngrok http", port);
-  console.log("Then set Slack Event Subscriptions URL to https://<tunnel>/api/webhooks/slack");
+  console.log(`Server listening on http://localhost:${port}`);
+  if (novu) {
+    console.log(`Novu bridge: POST http://localhost:${port}/api/webhooks/novu`);
+  }
+  if (chat.webhooks.slack) {
+    console.log(`Slack webhook: POST http://localhost:${port}/api/webhooks/slack`);
+  }
+  console.log("Run with tunnel: npm run dev:novu");
 });
