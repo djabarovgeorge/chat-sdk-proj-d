@@ -7,6 +7,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "demo": "tsx src/demo.ts",
+    "dev": "tsx src/server.ts",
+    "dev:novu": "PORT=3000 npx novu@rc dev -p 3000 --no-studio --route /api/webhooks/novu --run \"tsx src/server.ts\"",
     "slack": "tsx src/server.ts",
     "typecheck": "tsc --noEmit"
   },
@@ -17,6 +19,7 @@
     "@ai-sdk/anthropic": "^3.0.85",
     "@chat-adapter/slack": "^4.31.0",
     "@chat-adapter/state-memory": "^4.31.0",
+    "@novu/chat-sdk-adapter": "^0.0.4",
     "ai": "^6.0.208",
     "chat": "^4.31.0",
     "dotenv": "^17.4.2",
